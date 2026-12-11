@@ -1,0 +1,4 @@
+-r requirements.txt
+kokoro-onnx==0.6.1
+faster-whisper==1.2.1
+requests>=2.32,<3

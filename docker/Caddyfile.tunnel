@@ -1,0 +1,24 @@
+{
+	admin off
+	auto_https off
+}
+:58880 {
+	bind 127.0.0.1
+	@media {
+		method GET HEAD
+		path /cutroom/*
+		query X-Amz-Signature=*
+	}
+	handle @media {
+		reverse_proxy 127.0.0.1:59000
+	}
+	handle /cutroom/* {
+		respond 403
+	}
+	handle {
+		request_body {
+			max_size 81MB
+		}
+		reverse_proxy 127.0.0.1:8080
+	}
+}

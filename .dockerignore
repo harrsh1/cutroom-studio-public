@@ -1,0 +1,13 @@
+.env
+.runtime
+.venv
+**/__pycache__
+**/node_modules
+**/dist
+.pytest_cache
+.ruff_cache
+*.log
+.git
+youtube_automation/client_secret*.json
+youtube_automation/config.json
+youtube_automation/inbox

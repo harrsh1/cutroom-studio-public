@@ -1,0 +1,95 @@
+x-studio: &studio
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+    target: free-studio
+  image: cutroom-studio:local
+  env_file: .env
+  restart: unless-stopped
+  init: true
+  security_opt: [no-new-privileges:true]
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+    redis: {condition: service_healthy}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: studio
+      POSTGRES_USER: cutroom_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique database password}
+      APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?Set a runtime database password}
+    volumes: [database:/var/lib/postgresql/data, ./docker/create-role.sh:/docker-entrypoint-initdb.d/01-studio.sh:ro]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U studio -d studio]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    environment: {REDISCLI_AUTH: "${REDIS_PASSWORD:?Set a unique Redis password}"}
+    command: [sh, -c, 'exec redis-server --appendonly yes --requirepass "$$REDISCLI_AUTH"']
+    volumes: [broker:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *studio
+    restart: "no"
+    command: [alembic, upgrade, head]
+    depends_on:
+      postgres: {condition: service_healthy}
+  api:
+    <<: *studio
+    volumes: [./.runtime/models:/opt/cutroom/.runtime/models:ro, ./exports:/opt/cutroom/exports:ro]
+    expose: ["8080"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health',timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+  worker:
+    <<: *studio
+    volumes: [./.runtime/models:/opt/cutroom/.runtime/models:ro]
+    command: [celery, -A, "backend.app.worker:celery", worker, -Q, production, --concurrency=1, --loglevel=WARNING, --max-tasks-per-child=40]
+    shm_size: 1gb
+  release-worker:
+    <<: *studio
+    command: [celery, -A, "backend.app.worker:celery", worker, -Q, "celery,release", --concurrency=2, --loglevel=WARNING]
+  analyst-worker:
+    <<: *studio
+    command: [celery, -A, "backend.app.worker:celery", worker, -Q, analysis, --concurrency=1, --loglevel=WARNING]
+  beat:
+    <<: *studio
+    command: [celery, -A, "backend.app.worker:celery", beat, --loglevel=WARNING, --schedule=/tmp/cutroom-beat]
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment: {STUDIO_HOST: "${STUDIO_HOST:?Set the public hostname}"}
+    ports: ["80:80","443:443"]
+    volumes: [./docker/Caddyfile:/etc/caddy/Caddyfile:ro, certificates:/data]
+    depends_on:
+      api: {condition: service_healthy}
+  backups:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: cutroom_admin
+      PGDATABASE: studio
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [backups:/backups, ./docker/backup.sh:/backup.sh:ro]
+    entrypoint: [sh,/backup.sh]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+volumes:
+  database:
+  broker:
+  certificates:
+  backups:

@@ -1,0 +1,9 @@
+{$STUDIO_HOST} {
+    encode gzip zstd
+    request_body {
+        max_size 301MB
+    }
+    header Strict-Transport-Security "max-age=31536000"
+    header Referrer-Policy "no-referrer"
+    reverse_proxy api:8080
+}

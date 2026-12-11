@@ -1,0 +1,39 @@
+1
+00:00:00,000 --> 00:00:02,176
+Let go of a pencil on the space station.
+
+2
+00:00:02,296 --> 00:00:03,960
+Why doesn’t it drop to the floor?
+
+3
+00:00:04,267 --> 00:00:06,059
+It isn’t because gravity is gone.
+
+4
+00:00:06,179 --> 00:00:11,597
+At the station, Earth’s pull is still about ninety percent as strong as it is at the surface.
+
+5
+00:00:11,900 --> 00:00:13,393
+Look from outside the cabin.
+
+6
+00:00:13,513 --> 00:00:16,564
+The pencil and the station are both falling toward Earth.
+
+7
+00:00:16,867 --> 00:00:21,603
+They’re also moving sideways so fast that the ground curves away as they fall.
+
+8
+00:00:21,723 --> 00:00:22,768
+That’s an orbit.
+
+9
+00:00:23,100 --> 00:00:24,551
+Now step back inside.
+
+10
+00:00:24,671 --> 00:00:27,977
+The pencil seems to float because the floor is falling with it.

@@ -1,0 +1,21 @@
+{$STUDIO_HOST} {
+    header Strict-Transport-Security "max-age=31536000"
+    header Referrer-Policy "no-referrer"
+    request_body {
+        max_size 301MB
+    }
+    @signed {
+        method GET HEAD
+        path /{$S3_BUCKET:cutroom}/*
+        query X-Amz-Signature=*
+    }
+    handle @signed {
+        reverse_proxy {$STORAGE_UPSTREAM:127.0.0.1:59000}
+    }
+    handle /{$S3_BUCKET:cutroom}/* {
+        respond 403
+    }
+    handle {
+        reverse_proxy {$API_UPSTREAM:127.0.0.1:8080}
+    }
+}
